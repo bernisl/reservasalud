@@ -15,3 +15,5 @@
 | E6 | Suite de caracterización completa en verde | [E6_20261201T154617Z.txt](E6_20261201T154617Z.txt) | `2711211` |  |
 | E8 | Revisión de la IA tal cual (Claude, en un chat, 2026-12-01); auditoría en docs/revision-estructural.md | [E8_revision-ia.md](E8_revision-ia.md) | `5cfcacb` |  |
 | E9 | Refactorización por pasos y caracterización en verde sin el servicio heredado | [E9_20261201T190108Z.txt](E9_20261201T190108Z.txt) | `dda50bd` |  |
+| E10a | Medición: cinco ejecuciones de cada suite | [E10a_20261201T190305Z.txt](E10a_20261201T190305Z.txt) | `026ae02` |  |
+| E10b | Pruebas unitarias en verde con Docker parado | [E10b_20261201T190336Z.txt](E10b_20261201T190336Z.txt) | `026ae02` |  |

@@ -248,4 +248,40 @@ La de PostgreSQL es ahora el puerto RepositorioCitas, la del servidor de correo 
 
 Porque la hora también es algo de fuera que cambia sola. Si el código llama a datetime.now(), cada prueba da un resultado distinto según cuándo la ejecute, y la regla de las 24 horas no se puede probar. Con un puerto, en las pruebas le paso un reloj fijo que siempre dice la misma hora, y en producción el reloj real.
 
+### Paso G.7. Pruebas unitarias con dobles
+
+- tests/unit/dobles.py: RepositorioEnMemoria (fake), NotificadorEspia (spy) y RelojFijo (stub).
+- test_casos_de_uso.py: primer profesional libre, siguiente profesional, sin disponibilidad sin SMS, solicitud no válida que no guarda ni avisa, cancelar inexistente, cancelar pasada, cancelar dos veces, hueco liberado, historial, y la regla de las 24 horas con valores límite.
+- test_modelos.py: las reglas de validar_solicitud una a una.
+- test_api.py: la aplicación montada con crear_app y los dobles, que traduce los errores a 404, 409 y 422.
+- En total, 33 pruebas unitarias (contando cada caso parametrizado) y 33 de caracterización. Cobertura total del 99 %.
+
+¿Con exactamente 24 horas de antelación se permite cancelar?
+
+Sí. La regla rechaza cuando "inicio - ahora < 24 horas", con menor estricto. Por eso con 24 h y 1 min se permite, con 24 h justas también, y con 23 h y 59 min se rechaza. Ahora lo puedo probar porque fijo la hora con RelojFijo.
+
+### Paso G.8. Tiempo y determinismo de las suites (E10a y E10b)
+
+Valores medidos (cinco ejecuciones de cada suite, E10a):
+
+- Caracterización: 33 pruebas, media 3,083 s, tc = 93,4 ms por prueba.
+- Unitarias: 33 pruebas, media 0,155 s, tu = 4,7 ms por prueba.
+- Las cinco ejecuciones de cada suite dieron el mismo resultado (33 passed).
+
+Cuando citas-api tenga 400 pruebas, ¿cuánto tardará la suite si todas son como las de caracterización y cuánto si el 90 % son unitarias?
+
+- Datos: N = 400, f = 0,9, tc = 93,4 ms, tu = 4,7 ms.
+- Todas de caracterización: T = N x tc = 400 x 93,4 ms = 37 360 ms = 37,4 s.
+- Pirámide: T = f x N x tu + (1 - f) x N x tc = 0,9 x 400 x 4,7 + 0,1 x 400 x 93,4 = 1 692 + 3 736 = 5 428 ms = 5,4 s.
+- Cociente: 37,4 / 5,4 = 6,9 veces más rápida.
+- Comprobación: el cociente está entre 1 y tc / tu = 93,4 / 4,7 = 19,9. Si f fuera 0 las dos fórmulas darían lo mismo, y si fuera 1 tardaría 400 x 4,7 ms = 1,9 s.
+
+¿Cumple mi suite unitaria el requisito de capacidad para ser probado del plan (RC-3)?
+
+Sí: se ejecuta sin Docker (en la E10b la lista de contenedores sale vacía y pasan las 33), da el mismo resultado en las cinco ejecuciones y tarda 4,7 ms por prueba, por debajo de los 5 ms del requisito. Va justo, porque las de test_api.py montan la aplicación entera, así que hay que vigilarlo cuando crezca.
+
+¿Y la prueba de las 24 horas, es determinista ahora?
+
+Sí. Antes dependía del día y de la hora a la que la ejecutara. Ahora el reloj es un RelojFijo con una fecha concreta (lunes 23/11/2026 a las 09:00), así que da siempre el mismo resultado, la ejecute cuando la ejecute.
+
 ## Sesión 4 (Partes I y J)

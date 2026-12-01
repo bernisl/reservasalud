@@ -223,6 +223,13 @@ No de forma fiable. Para que la cita esté a menos de 24 horas tiene que ser ma�
 - Escribí test_seguridad.py y la ejecuté antes de corregir: falló porque la API devolvía la cita de otro paciente (E7a, código de salida 1).
 - Cambié la consulta de historial por un texto fijo con el parámetro :t, y el teléfono viaja aparte.
 - La E7b y la E6 aparecen dos veces en el índice. La primera vez las lancé antes de que el cambio se hubiera guardado en el archivo, y salieron en rojo (E7b_20261201T154558Z y E6_20261201T154600Z). No las borré ni las retoqué: repetí las órdenes con la corrección ya guardada y salieron en verde (E7b_20261201T154616Z, 1 passed, y E6_20261201T154617Z, 33 passed). Las válidas son las segundas.
+- Cerré el aviso de seguridad GHSA-vxxg-9jq9-4938 indicando la versión corregida, 1.0.0 (PR #12).
+
+### Parte F. Revisión estructural y revisión con IA
+
+- Mi revisión y la auditoría de la IA están en docs/revision-estructural.md. La revisión de la IA, tal cual, está en docs/evidencias/lab2/E8_revision-ia.md (E8).
+- La IA hizo 18 comentarios: 12 correctos, 6 discutibles y ninguna alucinación. Comprobé cada número de línea con la versión de lab2-inicio.
+- Paso F.4: no tengo compañero asignado, así que no he podido revisar los PR de otro repositorio.
 
 ## Sesión 3 (Partes G y H)
 

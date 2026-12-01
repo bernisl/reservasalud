@@ -13,3 +13,4 @@
 | E6 | Suite de caracterización completa en verde | [E6_20261201T154600Z.txt](E6_20261201T154600Z.txt) | `2711211` |  |
 | E7b | Prueba de inyección SQL en verde tras la consulta parametrizada | [E7b_20261201T154616Z.txt](E7b_20261201T154616Z.txt) | `2711211` |  |
 | E6 | Suite de caracterización completa en verde | [E6_20261201T154617Z.txt](E6_20261201T154617Z.txt) | `2711211` |  |
+| E8 | Revisión de la IA tal cual (Claude, en un chat, 2026-12-01); auditoría en docs/revision-estructural.md | [E8_revision-ia.md](E8_revision-ia.md) | `5cfcacb` |  |

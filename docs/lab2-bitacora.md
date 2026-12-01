@@ -316,3 +316,5 @@ Trivy bloquea. Está en G1 y es un check obligatorio, así que un PR que mete un
 ¿Qué ventaja tiene Dependabot frente a Trivy?
 
 Dependabot vigila aunque nadie toque el código. Si mañana se publica una CVE nueva de una dependencia que hoy está limpia, Trivy no lo verá hasta que alguien abra otro PR o haga push a main. Dependabot, en cambio, revisa la base de datos de vulnerabilidades, me avisa en la pestaña Security y hasta me propone el PR que lo arregla. Uno es una barrera en la puerta y el otro, una alarma que está siempre encendida. Por eso tiene sentido tener los dos.
+
+Prueba de G3: PR inocuo para comprobar que no se puede fusionar sin aprobación.

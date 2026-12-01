@@ -218,6 +218,12 @@ Termina a las 20:15 y la API la acepta. El horario solo se comprueba con la hora
 
 No de forma fiable. Para que la cita esté a menos de 24 horas tiene que ser mañana, pero mañana puede ser sábado o pueden ser ya las 20:00, y entonces la reserva ni siquiera se crea. La prueba pasaría o fallaría según el día y la hora a la que la ejecute: no sería determinista. El servicio usa datetime.now() por dentro y no lo puedo cambiar desde la prueba. Lo resuelvo en la Parte G, convirtiendo el reloj en un puerto.
 
+### Paso E.5. Corrección de la inyección SQL
+
+- Escribí test_seguridad.py y la ejecuté antes de corregir: falló porque la API devolvía la cita de otro paciente (E7a, código de salida 1).
+- Cambié la consulta de historial por un texto fijo con el parámetro :t, y el teléfono viaja aparte.
+- La E7b y la E6 aparecen dos veces en el índice. La primera vez las lancé antes de que el cambio se hubiera guardado en el archivo, y salieron en rojo (E7b_20261201T154558Z y E6_20261201T154600Z). No las borré ni las retoqué: repetí las órdenes con la corrección ya guardada y salieron en verde (E7b_20261201T154616Z, 1 passed, y E6_20261201T154617Z, 33 passed). Las válidas son las segundas.
+
 ## Sesión 3 (Partes G y H)
 
 ## Sesión 4 (Partes I y J)

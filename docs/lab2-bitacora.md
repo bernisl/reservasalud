@@ -284,4 +284,18 @@ Sí: se ejecuta sin Docker (en la E10b la lista de contenedores sale vacía y pa
 
 Sí. Antes dependía del día y de la hora a la que la ejecutara. Ahora el reloj es un RelojFijo con una fecha concreta (lunes 23/11/2026 a las 09:00), así que da siempre el mismo resultado, la ejecute cuando la ejecute.
 
+### Parte H. La arquitectura como prueba
+
+- Añadí a pyproject.toml tres contratos de import-linter. lint-imports da "Contracts: 3 kept, 0 broken" (E11b).
+- Prueba de fuego: metí "import smtplib" y "from sqlalchemy import text" en dominio/modelos.py. Salieron dos contratos rotos, "1 kept, 2 broken", con código de salida 1 (E11a). Después lo deshice con git restore.
+- Escribí la ADR-0002.
+
+¿Por qué se rompe también el contrato de los casos de uso si no he tocado aplicacion/?
+
+Porque aplicacion/citas.py importa dominio.modelos, y ahora dominio.modelos importa smtplib y sqlalchemy. Así que los casos de uso dependen de esas librerías de forma indirecta. import-linter enseña la cadena completa: "citas_api.aplicacion.citas -> citas_api.dominio.modelos (l.5)" y después "citas_api.dominio.modelos -> sqlalchemy (l.4)".
+
+¿Qué me dice eso sobre las dependencias transitivas?
+
+Que una dependencia se hereda: si A usa B y B usa C, A también depende de C aunque no lo importe. Por eso un import prohibido en el dominio contamina todas las capas que lo usan, y por eso no basta con mirar los imports de un archivo: hay que mirar el grafo entero, que es lo que hace import-linter.
+
 ## Sesión 4 (Partes I y J)

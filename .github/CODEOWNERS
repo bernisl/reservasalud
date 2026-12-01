@@ -1,0 +1,11 @@
+# G3 · Propietarios del código de ReservaSalud.
+# Con el ruleset de main («Require review from Code Owners»), todo PR necesita la aprobación
+# de un propietario que NO sea su autor. En este laboratorio no hay revisor asignado: el único
+# propietario es el autor, y las fusiones sin aprobación siguen el break-glass de PLAN-ACS §7.
+*                   @bernisl
+
+# El plan de ACS y los gates cambian las reglas del juego: mismos propietarios, pero
+# se listan aparte para que se vea en la revisión que el cambio les afecta.
+/docs/quality/      @bernisl
+/.github/           @bernisl
+/pyproject.toml     @bernisl

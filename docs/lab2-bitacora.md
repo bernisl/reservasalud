@@ -175,6 +175,49 @@ Sí. La detectó como vulnerabilidad de nivel blocker, con la regla pythonsecuri
 
 ## Sesión 2 (Partes D a F)
 
+### Qué hice
+
+- Escribí el plan de ACS v0.1 y la ADR-0001 (PR #9, Issue #8). Sin revisor asignado, no hay comentarios de revisión con Conventional Comments en ese PR.
+- Escribí la suite de caracterización: test_reservar.py, test_horario.py y test_cancelar_historial.py. Son 31 casos más el de ejemplo, 32 en total, todos en verde con la versión 0.9.
+- Abrí el Issue #10 por las citas solapadas de cardiología.
+
+### Paso E.2. La cita de las 10:15
+
+¿Qué profesional recibe la cita de las 10:15 cuando la de las 10:00 de cardiología ya está reservada?
+
+La misma, la Dra. Lucía Ferrer, aunque su cita de las 10:00 dura hasta las 10:45.
+
+¿Es lo que esperaría en una clínica?
+
+No. Tendría a dos pacientes a la vez. El sistema solo mira si otra cita empieza a la misma hora, no si se pisan. Lo dejé fijado en la prueba con un comentario y abrí el Issue #10. No lo arreglo ahora porque estoy refactorizando, no corrigiendo.
+
+### Paso E.3. Partición de equivalencia y valores límite del horario
+
+| Clase de equivalencia de la hora de inicio | ¿Válida o no válida? | Representante elegido |
+|---|---|---|
+| Antes de la apertura | No válida (422 "Fuera del horario de consulta") | 07:00 |
+| Dentro del horario, en múltiplos de 15 minutos | Válida (201) | 10:00 |
+| Después del último inicio permitido | No válida (422 "Fuera del horario de consulta") | 20:00 |
+| Minuto que no es múltiplo de 15 | No válida (422 "Las citas empiezan cada 15 minutos") | 10:10 |
+| Sábado o domingo | No válida (422 "La consulta no abre en fin de semana") | Sábado a las 10:00 |
+
+| Límite | Valor justo debajo | Valor en el límite | Valor justo encima |
+|---|---|---|---|
+| Apertura (08:00), con paso de 15 min | 07:45 (no válida) | 08:00 (válida) | 08:15 (válida) |
+| Último inicio (19:30), con paso de 15 min | 19:15 (válida) | 19:30 (válida) | 19:45 (no válida) |
+
+La condición del código es "inicio < 08:00 o inicio > 19:30", así que los dos límites, 08:00 y 19:30, son válidos.
+
+¿Una cita de cardiología a las 19:30 a qué hora termina? ¿La acepta la API?
+
+Termina a las 20:15 y la API la acepta. El horario solo se comprueba con la hora de inicio, así que la cardióloga acaba después del cierre. Lo anoto en el Issue #10.
+
+### Paso E.4. La regla de las 24 horas
+
+¿Puedo escribir una prueba de la regla de las 24 horas?
+
+No de forma fiable. Para que la cita esté a menos de 24 horas tiene que ser mañana, pero mañana puede ser sábado o pueden ser ya las 20:00, y entonces la reserva ni siquiera se crea. La prueba pasaría o fallaría según el día y la hora a la que la ejecute: no sería determinista. El servicio usa datetime.now() por dentro y no lo puedo cambiar desde la prueba. Lo resuelvo en la Parte G, convirtiendo el reloj en un puerto.
+
 ## Sesión 3 (Partes G y H)
 
 ## Sesión 4 (Partes I y J)

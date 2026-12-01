@@ -20,3 +20,4 @@
 | E11a | Prueba de fuego: dos contratos rotos | [E11a_20261201T190437Z.txt](E11a_20261201T190437Z.txt) | `bb84706` |  |
 | E11b | Tres contratos de arquitectura cumplidos | [E11b_20261201T190437Z.txt](E11b_20261201T190437Z.txt) | `bb84706` |  |
 | E13a | G1 en rojo: Trivy bloquea la CVE de python-multipart | [E13a_20261201T191356Z.txt](E13a_20261201T191356Z.txt) | `3816adf` | https://github.com/bernisl/reservasalud/actions/runs/46723602175 |
+| E13b | G1 y G2 en verde: cuatro checks superados | [E13b_20261201T191822Z.txt](E13b_20261201T191822Z.txt) | `cd6ca63` | https://github.com/bernisl/reservasalud/actions/runs/46724356127 |

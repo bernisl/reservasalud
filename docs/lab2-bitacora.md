@@ -316,3 +316,34 @@ Trivy bloquea. Está en G1 y es un check obligatorio, así que un PR que mete un
 ¿Qué ventaja tiene Dependabot frente a Trivy?
 
 Dependabot vigila aunque nadie toque el código. Si mañana se publica una CVE nueva de una dependencia que hoy está limpia, Trivy no lo verá hasta que alguien abra otro PR o haga push a main. Dependabot, en cambio, revisa la base de datos de vulnerabilidades, me avisa en la pestaña Security y hasta me propone el PR que lo arregla. Uno es una barrera en la puerta y el otro, una alarma que está siempre encendida. Por eso tiene sentido tener los dos.
+
+### Paso I.5. G3, CODEOWNERS y la regla definitiva de main
+
+- CODEOWNERS con @bernisl como único propietario, porque no tengo revisor asignado.
+- Endurecí el ruleset «main protegida»: 1 aprobación, descartar aprobaciones antiguas, aprobación de code owner, aprobación del último push, conversaciones resueltas y los cuatro checks obligatorios con la rama al día.
+- Fusioné el PR #17 con los cuatro checks en verde y cerré el PR #5 de Dependabot enlazando la ADR-0003. Después, las 8 alertas de Dependabot pasaron a "fixed" solas.
+
+### Paso I.6. Pruebas de fuego de los gates
+
+| Gate | Prueba | Resultado | Evidencia |
+|---|---|---|---|
+| G0 | Token falso ghp_ generado en el momento | Gitleaks: "leaks found: 1", commit no creado | E12a (código 1) |
+| G0 | from sqlalchemy import text en dominio/modelos.py | import-linter: dos contratos rotos, commit no creado | E12b (código 1) |
+| G1 | Consulta del historial con un f-string (PR #18) | «G1 · SAST (Semgrep)» falla con sql-construida-con-cadenas. También falla el job de pruebas, porque test_historial_no_es_vulnerable_a_inyeccion_sql lo detecta | E14a (código 1) |
+| G3 | PR inocuo sin aprobación (PR #19) | "the base branch policy prohibits the merge"; reviewDecision REVIEW_REQUIRED | E14b (código 1) y E14c |
+
+Los PR #18 y #19 se cerraron sin fusionar y se borraron sus ramas.
+
+¿Y G2? ¿Qué condición de Sonar way falla si añado una función nueva sin ninguna prueba?
+
+La de cobertura del código nuevo: Sonar way pide al menos un 80 % en lo que cambia el PR, y una función sin pruebas tiene un 0 %. No hizo falta forzarlo, porque G2 falló de verdad. Al fusionar el PR #17, el análisis de main dio "QUALITY GATE STATUS: FAILED" por la condición de seguridad del código nuevo (nota E): la URL por defecto de la base de datos en api/app.py llevaba la contraseña escrita (secrets:S6698, blocker). La había copiado tal cual del heredado. La corregí en el PR #20 (sin valor por defecto y con una prueba nueva que cubre el error) y main volvió a OK. Esto enseña lo que es "Clean as You Code": el código nuevo no puede arrastrar los problemas del viejo.
+
+### Excepción (break-glass) por no tener revisor
+
+Con G3 activo, ningún PR mío se puede fusionar, porque el único code owner soy yo y GitHub no deja que el autor se apruebe a sí mismo. Seguí el procedimiento de excepción del plan (§7): abrí el Issue #21, añadí el rol de administrador a la bypass list del ruleset solo para PR (queda auditado en GitHub), y fusiono con --admin únicamente cuando los cuatro checks están en verde, dejando un comentario que enlaza el Issue. Así lo usé en el PR #20 y lo usaré en el cierre del plan y en la evidencia E15.
+
+### Parte J. Cierre
+
+- Plan v0.1 cerrado: en §7, G0 a G3 están "Implantado" con su evidencia, y en §12 está rellena la columna v1.0.0.
+- Cifras de la v1.0.0: V(G) máxima 8 (antes 13), 67 pruebas (antes 1), cobertura del 99,7 %, 0 vulnerabilidades en SonarQube (antes 9, nota E, ahora A), 0 CVE altas en Trivy, ratio de deuda del 0,0 % y 3 de 3 contratos de arquitectura.
+- Versión de pyproject.toml: 1.0.0.

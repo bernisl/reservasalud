@@ -299,3 +299,20 @@ Porque aplicacion/citas.py importa dominio.modelos, y ahora dominio.modelos impo
 Que una dependencia se hereda: si A usa B y B usa C, A también depende de C aunque no lo importe. Por eso un import prohibido en el dominio contamina todas las capas que lo usan, y por eso no basta con mirar los imports de un archivo: hay que mirar el grafo entero, que es lo que hace import-linter.
 
 ## Sesión 4 (Partes I y J)
+
+### Qué hice
+
+- G0: activé pre-commit (Ruff, Gitleaks, import-linter y los hooks básicos). En la primera ejecución con --all-files todo dio Passed.
+- G2: desactivé el análisis automático de SonarQube Cloud, creé el token reservasalud-ci y lo guardé como secreto SONAR_TOKEN. sonar-project.properties apunta a la organización bernisl y al proyecto bernisl_reservasalud.
+- G1: añadí el workflow calidad.yml y la regla propia de Semgrep sql-construida-con-cadenas. La probé en local con el contenedor semgrep/semgrep:1.186.0: detecta el f-string del historial en la versión de lab2-inicio (1 hallazgo) y no encuentra nada en el código actual.
+- En el PR #17, tres jobs salieron en verde y «G1 · SCA (Trivy)» en rojo, con 4 CVE altas en python-multipart 0.0.17 (E13a).
+- Comprobé que nadie la usa (el grep no encuentra nada, entró con "wip justificantes" y no la necesita ningún paquete). La eliminé, regeneré el lockfile con pip-compile y escribí la ADR-0003.
+- Dependabot había encontrado las mismas vulnerabilidades (8 alertas, incluidas algunas medias) y abrió el PR #5 para subirla a la 0.0.31. Lo cierro sin fusionar, enlazando la ADR-0003.
+
+¿Qué ventaja tiene Trivy en el pipeline frente a Dependabot?
+
+Trivy bloquea. Está en G1 y es un check obligatorio, así que un PR que mete una dependencia con una CVE alta no puede entrar en main. Además avisa en el momento del cambio, dentro del PR, antes de que el problema llegue a main.
+
+¿Qué ventaja tiene Dependabot frente a Trivy?
+
+Dependabot vigila aunque nadie toque el código. Si mañana se publica una CVE nueva de una dependencia que hoy está limpia, Trivy no lo verá hasta que alguien abra otro PR o haga push a main. Dependabot, en cambio, revisa la base de datos de vulnerabilidades, me avisa en la pestaña Security y hasta me propone el PR que lo arregla. Uno es una barrera en la puerta y el otro, una alarma que está siempre encendida. Por eso tiene sentido tener los dos.

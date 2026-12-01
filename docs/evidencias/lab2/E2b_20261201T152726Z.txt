@@ -1,0 +1,6 @@
+== EVIDENCIA E2b · alumno=E046 · repo=bernisl/reservasalud · rama=main · commit=8df7a73 · hora=2026-12-01T15:27:26Z
+== QUÉ DEMUESTRA: Ruleset activo en el repositorio
+== ORDEN: gh api repos/{owner}/{repo}/rulesets
+
+[{"id":28488598,"name":"main protegida","target":"branch","source_type":"Repository","source":"bernisl/reservasalud","enforcement":"active","node_id":"RRS_lACqUmVwb3NpdG9yec5YL1EozgGys5Y","_links":{"self":{"href":"https://api.github.com/repos/bernisl/reservasalud/rulesets/28488598"},"html":{"href":"https://github.com/bernisl/reservasalud/rules/28488598"}},"created_at":"2026-12-01T16:24:20.908+01:00","updated_at":"2026-12-01T16:24:20.962+01:00"}]
+== CÓDIGO DE SALIDA: 0

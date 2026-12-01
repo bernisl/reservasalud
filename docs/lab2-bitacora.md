@@ -5,6 +5,174 @@ Las cifras que pide la guía se copian aquí; el anexo de evidencias las referen
 
 ## Sesión 1 (Partes 0 a C)
 
+### Qué hice
+
+- Comprobé el equipo, subí el repositorio a GitHub con su historial y la etiqueta lab2-inicio.
+- Activé la plantilla de PR (PR #2), protegí main con el ruleset "main protegida" y activé Dependabot (PR #4).
+- Preparé la declaración de IA y la carpeta de evidencias (PR #6, evidencias E1, E2 y E2b).
+- Arranqué la aplicación, reservé una cita y vi el SMS en Mailpit (E3).
+- Hice el diagnóstico: SonarQube Cloud (E4), complejidad con Ruff, hotspots y bus factor (E5) y la inyección SQL del historial.
+
+### Qué me bloqueó y cómo lo resolví
+
+- Docker no respondía en Ubuntu: Docker Desktop estaba cerrado. Lo abrí y ya funcionó.
+- Ubuntu trae Python 3.14 y la guía pide 3.12. Instalé Python 3.12 aparte y creé el entorno .venv con esa versión, igual que en CI.
+- Los puertos de este repositorio no son los de la guía: la API está en el 18000 y Mailpit en el 18025 (compose.yaml suma 10000 a cada puerto). Cambié las órdenes de la E3.
+- No tengo compañero revisor asignado: hago el trabajo solo. No invité a nadie en el paso A.4. Lo tengo en cuenta en la Parte I (G3).
+
+### Parte 0. Versiones del equipo
+
+```
+Python 3.12.16 (entorno .venv)
+Docker version 29.8.0, build 88096ef
+Docker Compose version v5.5.1
+GNU Make 4.4.1
+NAMES         STATUS
+oralab-26ai   Exited (255)
+```
+
+¿Qué versión de Docker Compose tengo y por qué la guía pide la 2.x o posterior?
+
+Tengo la 5.5.1. La guía pide la 2 o una posterior porque desde la 2 Compose va dentro de Docker como "docker compose" (con espacio) y entiende el formato actual de compose.yaml, por ejemplo el depends_on con la condición service_healthy y la opción --wait. Con la versión 1 antigua esas órdenes no funcionarían.
+
+### Paso A.7. Política de uso de IA
+
+¿Qué diferencia hay en la nota entre copiar una función de una IA y declararlo bien, y dejar que un agente haga mis commits?
+
+Si copio algo de una IA y lo declaro bien en lab2-ia.md, con el prompt, lo que me dio y para qué lo usé, no pasa nada: es un uso permitido y solo tengo que poder explicarlo. En cambio, si dejo que un agente haga los commits, el historial dice que el trabajo lo ha hecho otro, y eso tiene descuento aunque lo declare.
+
+¿Por qué creo que la política distingue así los dos casos?
+
+Porque lo que importa es que se sepa quién ha hecho cada cosa y que yo entienda lo que entrego. Usar la IA como ayuda y decirlo es honesto. Que un agente firme los commits hace que el historial de Git, que es la prueba de quién trabajó, deje de ser fiable.
+
+### Paso B.3. Reglas de negocio de reservar y cancelar
+
+¿Qué reglas de negocio he encontrado en reservar y cancelar?
+
+Reservar (POST /citas), en este orden:
+
+1. La especialidad no existe: 422 "Especialidad desconocida".
+2. Falta el paciente o el teléfono: 422 "Faltan datos del paciente".
+3. El teléfono, quitando espacios y el +, no son solo números o tiene menos de 9 cifras: 422 "Teléfono no válido".
+4. La fecha no se puede leer: 422 "Fecha no válida".
+5. La fecha ya ha pasado: 422 "No se puede reservar en el pasado".
+6. Es sábado o domingo: 422 "La consulta no abre en fin de semana".
+7. Los minutos no son 00, 15, 30 o 45 (o hay segundos): 422 "Las citas empiezan cada 15 minutos".
+8. Empieza antes de las 08:00 o después de las 19:30: 422 "Fuera del horario de consulta".
+9. Cardiología dura 45 minutos y el resto 30.
+10. Se da la cita al primer profesional de esa especialidad (por orden de id) que no tenga otra cita que empiece a la misma hora. Si no queda ninguno: 409 "No hay profesionales libres".
+11. Si todo va bien: 201 con la cita, y se envía el SMS "Cita confirmada".
+
+Cancelar (DELETE /citas/{id}), en este orden:
+
+1. La cita no existe: 404 "La cita no existe".
+2. Ya estaba cancelada: 409 "La cita ya estaba cancelada".
+3. La cita ya ha pasado: 409 "La cita ya ha pasado".
+4. Faltan menos de 24 horas: 409 "Solo se puede cancelar con 24 horas de antelación".
+5. Si todo va bien: 204, la cita pasa a "cancelada" y se envía el SMS "Cita cancelada".
+
+Probé en la API varias solicitudes rechazadas por motivos distintos: especialidad desconocida, teléfono con guiones, fecha en sábado, hora a las 20:00 (422 "Fuera del horario de consulta") y cancelar una cita que no existe (404 "La cita no existe").
+
+### Paso B.4. Mapa de componentes
+
+```
+navegador o curl --HTTP--> main.py --> ServicioCitas
+                                         |-- (rojo) --> PostgreSQL (create_engine)
+                                         |-- (rojo) --> Mailpit, servidor SMTP (smtplib.SMTP)
+                                         |-- (rojo) --> reloj del sistema (datetime.now)
+```
+
+¿Cuántas flechas rojas me han salido?
+
+Tres: la base de datos, el servidor de correo (SMS) y el reloj del sistema.
+
+¿Qué significa eso para probar reservar sin arrancar Docker?
+
+Que no se puede. ServicioCitas crea él mismo la conexión a PostgreSQL y al correo, y mira la hora real, así que para probar reservar necesito la base de datos y Mailpit encendidos, y el resultado depende del día y la hora en que lo pruebe.
+
+### Paso C.1. Línea base de SonarQube Cloud (rama main)
+
+Proyecto bernisl_reservasalud, análisis automático, rama main (evidencia E4).
+
+| Medida | Valor | Qué me dice |
+|---|---|---|
+| Lines of Code | 622 | Es un servicio pequeño. Incluye también scripts, YAML y el Dockerfile, no solo Python |
+| Maintainability rating y número de issues | A, 37 issues (28 code smells y 9 vulnerabilidades) | La nota de mantenibilidad es la mejor posible, aunque nadie se atreve a tocar el código |
+| Technical Debt | 89 min (1 h 29 min) | Arreglar todos los code smells costaría menos de dos horas |
+| Technical Debt Ratio | 0,5 % | La deuda es muy poca comparada con lo que costaría escribir el código |
+| Security issues y Security Hotspots | 9 vulnerabilidades (nota de seguridad E), 0 hotspots | La seguridad es lo peor: hay dos de nivel blocker, la inyección SQL y la contraseña de PostgreSQL escrita en el código |
+| Duplications | 0,0 % | No hay código copiado y pegado |
+
+### Paso C.2. Complejidad ciclomática
+
+Resultado de Ruff con umbral 1: crear_tablas 3, reservar 13, cancelar 5, historial 2. Las funciones de main.py y el constructor no tienen decisiones (V(G) = 1). La primera orden de Ruff solo encuentra un problema (B904 en reservar, un raise dentro de un except sin "from").
+
+¿Cuánto vale V(G) de cancelar, calculado a mano?
+
+cancelar tiene 4 if (cita no existe, ya cancelada, ya pasada y menos de 24 horas) y ningún for, while ni except. V(G) = P + 1 = 4 + 1 = 5. Coincide con Ruff. Necesita al menos 5 pruebas. Sin controlar el reloj solo puedo escribir 3 de ellas de forma fiable (no existe, ya cancelada y cancelación correcta con mucha antelación). Las de "ya ha pasado" y "menos de 24 horas" dependen de datetime.now().
+
+¿Qué valor da Ruff para reservar?
+
+13.
+
+¿Qué umbral de V(G) propongo para el código nuevo y por qué?
+
+10, que es el valor por defecto de Ruff y el que se suele usar. Con 10 una función todavía se puede probar con un número razonable de casos. reservar, con 13, ya lo pasa, y es justo la función que más miedo da tocar.
+
+### Paso C.3. Hotspots y bus factor
+
+| Archivo | Cambios (commits) | Suma de V(G) de sus funciones | Cambios x V(G) |
+|---|---|---|---|
+| src/citas_api/servicio_citas.py | 10 | 1 + 3 + 13 + 5 + 2 = 24 | 240 |
+| src/citas_api/main.py | 3 | 5 funciones de 1 = 5 | 15 |
+
+¿Qué archivo es el hotspot y por cuánto?
+
+servicio_citas.py, con 240 frente a 15 de main.py: 16 veces más. Cambia mucho y además es el más complejo.
+
+¿Qué porcentaje de sus cambios hizo una sola persona y qué riesgo supone?
+
+Marta Ruiz hizo 8 de los 10 cambios, el 80 %. El bus factor es 1: si Marta se va, que es justo lo que va a pasar, nadie más conoce bien ese archivo. Cualquier cambio sería a ciegas.
+
+¿Cuántos de los 15 mensajes de commit siguen Conventional Commits?
+
+4 de 15: "fix: cardiología dura 45 minutos", "docs: README", "feat(dominio): módulo agenda para la refactorización" y "chore: punto de partida del Lab 2". Los otros 11 son mensajes libres como "wip justificantes" o "hotfix horario hasta 19:30".
+
+### Paso C.4. Ratio de deuda técnica
+
+¿Qué parte del coste de escribir citas-api habría que invertir para quitar su deuda técnica, y qué nota le corresponde?
+
+- Datos: L = 622 líneas, D = 89 minutos, c = 30 minutos por línea.
+- Fórmula: Ratio = D / (c x L).
+- Cálculo: Ratio = 89 min / (30 min/línea x 622 líneas) = 89 / 18 660 = 0,00477 = 0,48 %.
+- Comprobación: SonarQube muestra 0,5 % y un coste de desarrollo de 18 660 minutos, así que coincide redondeado.
+- Nota: está por debajo del 5 %, así que es una A.
+
+¿Refleja la nota el miedo del equipo a tocar este código?
+
+No. Sale una A, pero en C.2 y C.3 vi que reservar tiene complejidad 13, que el archivo es un hotspot 16 veces peor que main.py y que el 80 % de sus cambios los hizo una sola persona que se va. Además no tiene ni una prueba. El ratio solo cuenta code smells pequeños y no ve que una clase hable con la base de datos, el correo y el reloj a la vez. Por eso no hay que fiarse de una sola cifra.
+
+### Paso C.5. Inyección SQL en el historial
+
+La consulta del historial mete el teléfono dentro del texto SQL con un f-string. Con mi API local:
+
+- `curl -s "localhost:18000/pacientes/600111333/citas"` devuelve `[]`.
+- `curl -s "localhost:18000/pacientes/x'%20OR%20'1'='1/citas"` devuelve la cita de otro paciente (la de 600111444).
+
+Abrí un borrador privado de aviso de seguridad en GitHub: GHSA-vxxg-9jq9-4938, "Inyección SQL en el historial de pacientes", paquete citas-api, versión afectada 0.9, severidad alta, CWE-89.
+
+¿Qué severidad le he asignado y por qué?
+
+Alta. Cualquiera puede leer sin contraseña las citas de todos los pacientes, que son datos de salud. No la puse crítica porque solo permite leer: el ataque no puede cambiar ni borrar datos ni tomar el control del servidor.
+
+¿De cuánto tiempo dispongo para corregirla según el plan?
+
+Al ser alta, 7 días (si fuera crítica serían 48 horas).
+
+¿La detectó SonarQube en C.1 y cómo la clasificó?
+
+Sí. La detectó como vulnerabilidad de nivel blocker, con la regla pythonsecurity:S3649 "SQL Injection via HTTP request in ServicioCitas.historial()", en la línea 179 de servicio_citas.py. Pero en la portada solo se ve como una más de las 9 vulnerabilidades. La nota de mantenibilidad sigue siendo A, así que si no se entra en la lista de issues no salta a la vista.
+
 ## Sesión 2 (Partes D a F)
 
 ## Sesión 3 (Partes G y H)

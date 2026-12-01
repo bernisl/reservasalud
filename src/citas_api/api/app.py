@@ -61,11 +61,11 @@ def dependencias_de_produccion() -> Dependencias:
     from citas_api.adaptadores.reloj_sistema import RelojSistema
     from citas_api.adaptadores.repositorio_sql import RepositorioCitasSQL
 
-    # Mismos valores por defecto que el heredado: los puertos del equipo de compose.yaml.
-    url = os.environ.get(
-        "DATABASE_URL",
-        "postgresql+psycopg://reservasalud:reservasalud@localhost:15432/reservasalud",
-    )
+    # Sin valor por defecto: las credenciales nunca se escriben en el código (SonarQube S6698).
+    # compose.yaml, el pipeline y las pruebas definen DATABASE_URL.
+    url = os.environ.get("DATABASE_URL")
+    if not url:
+        raise RuntimeError("Falta la variable de entorno DATABASE_URL")
     repo = RepositorioCitasSQL(create_engine(url))
     repo.crear_esquema()
     notificador = NotificadorSMTP(

@@ -233,4 +233,19 @@ No de forma fiable. Para que la cita esté a menos de 24 horas tiene que ser ma�
 
 ## Sesión 3 (Partes G y H)
 
+### Qué hice
+
+- Refactoricé citas-api a puertos y adaptadores en cinco pasos, con un commit por paso y la caracterización en verde después de cada uno: dominio, casos de uso, adaptadores, raíz de composición y retirada de servicio_citas.py (E9: 33 pruebas en verde sin el heredado).
+- Un detalle que tuve que cuidar: el historial heredado solo quita los espacios del teléfono, sin validarlo. Si en ConsultarHistorial hubiera usado normalizar_telefono, que sí valida, el ataque de inyección habría devuelto 422 en lugar de una lista vacía, y eso es un cambio de comportamiento. Lo dejé igual que el heredado.
+
+### Paso G.2. Puertos
+
+¿Qué tres flechas rojas de mi mapa de la Parte B se han convertido en puertos?
+
+La de PostgreSQL es ahora el puerto RepositorioCitas, la del servidor de correo (SMS) es Notificador y la del reloj del sistema es Reloj.
+
+¿Por qué el reloj es un puerto y no una simple llamada a datetime.now()?
+
+Porque la hora también es algo de fuera que cambia sola. Si el código llama a datetime.now(), cada prueba da un resultado distinto según cuándo la ejecute, y la regla de las 24 horas no se puede probar. Con un puerto, en las pruebas le paso un reloj fijo que siempre dice la misma hora, y en producción el reloj real.
+
 ## Sesión 4 (Partes I y J)
